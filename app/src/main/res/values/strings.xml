@@ -1,0 +1,37 @@
+<resources>
+    <string name="app_name">Honda EEP</string>
+    <string name="nav_reader">Baca ID</string>
+    <string name="nav_hex_editor">Hex Editor</string>
+    <string name="nav_converter">Konverter</string>
+    <string name="nav_database">ECM &amp; Log</string>
+    <string name="action_open_file">Buka File</string>
+    <string name="action_save_bin">Simpan BIN</string>
+    <string name="action_save_hex">Ekspor HEX</string>
+    <string name="action_new_buffer">Buffer Baru</string>
+    <string name="action_sample_dump">Muat Contoh</string>
+    <string name="action_copy">Salin</string>
+    <string name="action_undo">Urungkan</string>
+    <string name="action_redo">Ulangi</string>
+    <string name="action_goto">Ke Offset</string>
+    <string name="action_search">Cari</string>
+    <string name="action_save_history">Simpan Log</string>
+    <string name="action_jump_hex">Buka di Hex</string>
+    <string name="action_apply_hex">Terapkan ke Buffer</string>
+    <string name="label_usb_connected">USB OTG Terhubung</string>
+    <string name="label_usb_none">USB OTG Siaga</string>
+    <string name="label_sample_badge">CONTOH LATIHAN</string>
+    <string name="label_no_file">Belum ada file dump EEPROM</string>
+    <string name="hint_no_file">Buka file .bin / .eep / .hex dari penyimpanan HP atau muat struktur contoh untuk mencoba Hex Editor &amp; konverter ID Smart Key.</string>
+    <string name="cd_hero_banner">Ilustrasi papan sirkuit ECM dan chip EEPROM Honda</string>
+    <string name="cd_open_file">Buka file dump EEPROM</string>
+    <string name="cd_copy_id">Salin ID Smart Key</string>
+    <string name="cd_delete_log">Hapus riwayat pembacaan</string>
+    <string name="cd_refresh_usb">Cek ulang koneksi USB OTG</string>
+    <string name="cd_toggle_ascii">Tampilkan atau sembunyikan kolom ASCII</string>
+    <string name="msg_copied">Disalin ke clipboard</string>
+    <string name="msg_saved_log">Tersimpan di riwayat lokal</string>
+    <string name="msg_file_saved">File EEPROM berhasil disimpan</string>
+    <string name="msg_file_error">Gagal membaca atau menyimpan file</string>
+    <string name="msg_invalid_hex">Format Hex tidak valid</string>
+    <string name="msg_invalid_id">Masukkan ID 9 digit (0 - 999999999)</string>
+</resources>

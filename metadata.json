@@ -1,0 +1,6 @@
+{
+  "name": "Honda EEP",
+  "description": "Baca EEPROM ECM & SCU Honda untuk ekstrak ID Smart Key, panel Hex Editor interaktif, dan konverter Hex ke ID.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
