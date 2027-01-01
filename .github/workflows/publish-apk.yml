@@ -1,0 +1,153 @@
+name: Publish Debug APK to GitHub Releases
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - "apk-distribution/app-debug.apk"
+      - "apk-distribution/app-debug.apk.sha256"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-apk-release
+  cancel-in-progress: false
+
+jobs:
+  publish-apk:
+    name: Validate and Publish Prebuilt Debug APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate prebuilt APK and SHA-256 checksum
+        id: validate
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          APK_FILE="apk-distribution/app-debug.apk"
+          SUM_FILE="apk-distribution/app-debug.apk.sha256"
+
+          if [ ! -f "$APK_FILE" ]; then
+            echo "::error::Missing $APK_FILE"
+            echo "status=FAILED" >> "$GITHUB_OUTPUT"
+            echo "failed_stage=APK file existence check" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+
+          if [ ! -s "$APK_FILE" ]; then
+            echo "::error::$APK_FILE is empty (0 bytes)"
+            echo "status=FAILED" >> "$GITHUB_OUTPUT"
+            echo "failed_stage=APK non-empty size check" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+
+          if [ ! -f "$SUM_FILE" ] || [ ! -s "$SUM_FILE" ]; then
+            echo "::error::Missing or empty $SUM_FILE"
+            echo "status=FAILED" >> "$GITHUB_OUTPUT"
+            echo "failed_stage=Checksum file existence check" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+
+          echo "Verifying SHA-256 checksum inside apk-distribution/..."
+          (
+            cd apk-distribution
+            sha256sum -c app-debug.apk.sha256
+          )
+
+          echo "Verifying APK archive integrity via unzip -tq..."
+          unzip -tq "$APK_FILE"
+
+          APK_BYTES=$(stat -c '%s' "$APK_FILE")
+          APK_HUMAN=$(du -h "$APK_FILE" | awk '{print $1}')
+          ACTUAL_SHA=$(sha256sum "$APK_FILE" | awk '{print $1}')
+
+          {
+            echo "apk_bytes=$APK_BYTES"
+            echo "apk_human=$APK_HUMAN"
+            echo "sha256=$ACTUAL_SHA"
+            echo "status=VALIDATED"
+          } >> "$GITHUB_OUTPUT"
+
+          echo "Validation passed: $APK_BYTES bytes, SHA-256=$ACTUAL_SHA"
+
+      - name: Create GitHub Release and upload APK
+        id: release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: debug-apk-build-${{ github.run_number }}-${{ github.run_attempt }}
+          APP_NAME: "Honda EEP"
+          APP_ID: "com.aistudio.hondaeeprom.kxmpzq"
+          APK_BYTES: ${{ steps.validate.outputs.apk_bytes }}
+          APK_HUMAN: ${{ steps.validate.outputs.apk_human }}
+          SHA256: ${{ steps.validate.outputs.sha256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          RELEASE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/tag/${TAG}"
+          DOWNLOAD_URL="https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/app-debug.apk"
+
+          NOTES=$(cat <<EOF
+          Prebuilt Android Debug APK (compiled natively in Google AI Studio; GitHub Actions only validated and published this artifact).
+
+          - **Application**: ${APP_NAME}
+          - **Application ID**: \`${APP_ID}\`
+          - **Variant**: Debug (\`app-debug.apk\`)
+          - **Size**: ${APK_HUMAN} (${APK_BYTES} bytes)
+          - **SHA-256**: \`${SHA256}\`
+          - **Direct Download (Latest)**: ${DOWNLOAD_URL}
+
+          > Note: This is a debug-signed APK intended for testing and direct installation on compatible Android devices (minSdk 24, targetSdk 37), not for Google Play production submission.
+          EOF
+          )
+
+          gh release create "$TAG" "apk-distribution/app-debug.apk#app-debug.apk" \
+            --title "${APP_NAME} Debug APK (${TAG})" \
+            --notes "$NOTES" \
+            --latest
+
+          {
+            echo "tag=$TAG"
+            echo "release_url=$RELEASE_URL"
+            echo "download_url=$DOWNLOAD_URL"
+            echo "status=SUCCESSFUL"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Write job summary on success
+        if: success()
+        shell: bash
+        run: |
+          {
+            echo "## GitHub Release Summary"
+            echo ""
+            echo "| Field | Value |"
+            echo "| --- | --- |"
+            echo "| Status | SUCCESSFUL |"
+            echo "| Application | Honda EEP |"
+            echo "| Application ID | \`com.aistudio.hondaeeprom.kxmpzq\` |"
+            echo "| Release Tag | \`${{ steps.release.outputs.tag }}\` |"
+            echo "| APK Size | ${{ steps.validate.outputs.apk_human }} (${{ steps.validate.outputs.apk_bytes }} bytes) |"
+            echo "| SHA-256 | \`${{ steps.validate.outputs.sha256 }}\` |"
+            echo "| Release Page | ${{ steps.release.outputs.release_url }} |"
+            echo "| Direct Download | ${{ steps.release.outputs.download_url }} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Write job summary on failure
+        if: failure()
+        shell: bash
+        run: |
+          {
+            echo "## GitHub Release Summary"
+            echo ""
+            echo "- **Status**: FAILED"
+            echo "- **Failed Stage**: ${{ steps.validate.outputs.failed_stage || 'Release creation / asset upload' }}"
+            echo "- **Note**: No new release was promoted to latest if validation failed. Check the workflow step logs for details."
+          } >> "$GITHUB_STEP_SUMMARY"
